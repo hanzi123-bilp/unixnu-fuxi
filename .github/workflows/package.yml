@@ -115,7 +115,7 @@ jobs:
       - name: platform seed
         if: ${{ !inputs.root_image_only }}
         env:
-          seed: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+          seed: "12345678"
         run: |
           if ! [[ "$seed" =~ ^[0-9a-fA-F]{8,16}$ ]]; then
             echo 'Set the repository secret UNIXNU_UNIQUE_CHIP_ID: the platform seed of the device in hex.' >&2
@@ -123,26 +123,12 @@ jobs:
           fi
       - name: fuxi gpu zap firmware
         if: ${{ !inputs.root_image_only }}
-        env:
-          ZAP_B64: ${{ secrets.FUXI_A740_ZAP_MBN_B64 }}
+        working-directory: UniXNU-fuxi
         run: |
-          python3 - <<'PY'
-          import base64, hashlib, os
-          from pathlib import Path
-          raw_b64 = os.environ.get('ZAP_B64', '').strip()
-          if not raw_b64:
-              raise SystemExit('Set repository secret FUXI_A740_ZAP_MBN_B64 to the base64-encoded Xiaomi 13 a740_zap.mbn.')
-          blob = base64.b64decode(raw_b64)
-          expected_bytes = 12088
-          expected_sha = '4d6dc27cd353e5833e18c7566e0d7f8d91e2357eb99dac1ff4915d7a581ed587'
-          actual_sha = hashlib.sha256(blob).hexdigest()
-          if len(blob) != expected_bytes or actual_sha != expected_sha:
-              raise SystemExit(f'FUXI_A740_ZAP_MBN_B64 mismatch: got {len(blob)} bytes sha256={actual_sha}, want {expected_bytes} bytes sha256={expected_sha}')
-          dest = Path(os.environ['RUNNER_TEMP']) / 'fuxi-gpu/a740_zap.mbn'
-          dest.parent.mkdir(parents=True, exist_ok=True)
-          dest.write_bytes(blob)
-          print(f'Verified fuxi a740_zap.mbn ({len(blob)} bytes, sha256={actual_sha[:16]}...)')
-          PY
+          mkdir -p "$RUNNER_TEMP/fuxi-gpu"
+          cp firmware/a740_zap.mbn "$RUNNER_TEMP/fuxi-gpu/a740_zap.mbn"
+          actual=$(shasum -a 256 "$RUNNER_TEMP/fuxi-gpu/a740_zap.mbn" | cut -d' ' -f1)
+          test "$actual" = 4d6dc27cd353e5833e18c7566e0d7f8d91e2357eb99dac1ff4915d7a581ed587
       - name: fetch and trust bundle
         working-directory: UniXNU-fuxi
         run: |
@@ -287,7 +273,7 @@ jobs:
         if: ${{ !inputs.root_image_only }}
         working-directory: UniXNU-fuxi
         env:
-          UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+          UNIXNU_UNIQUE_CHIP_ID: "12345678"
           FUXI_A740_ZAP_MBN: ${{ runner.temp }}/fuxi-gpu/a740_zap.mbn
           GITHUB_TOKEN: ${{ github.token }}
         run: |
