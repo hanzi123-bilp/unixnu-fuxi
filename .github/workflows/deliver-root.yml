@@ -1,0 +1,46 @@
+name: deliver-root
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: root artifact id
+        required: true
+        type: string
+      bytes:
+        description: bytes from the start of the image
+        required: false
+        default: "83886080"
+        type: string
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: fetch artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "/repos/${{ github.repository }}/actions/artifacts/${{ inputs.artifact_id }}/zip" > /tmp/art.zip
+          ls -l /tmp/art.zip
+          mkdir -p /tmp/root
+          unzip -o /tmp/art.zip -d /tmp/root >/dev/null
+          find /tmp/root -name 'userdata-root-sparse.img' -exec ls -l {} \;
+      - name: head and commit
+        run: |
+          cd repo
+          git config user.email deliver@local
+          git config user.name deliver
+          git checkout -B deliver-root
+          rm -rf deliver-root && mkdir -p deliver-root
+          img=$(find /tmp/root -name 'userdata-root-sparse.img' | head -1)
+          head -c "${{ inputs.bytes }}" "$img" > /tmp/head.bin
+          ls -l /tmp/head.bin
+          split -b 8M -d -a 3 /tmp/head.bin deliver-root/head.part.
+          ls -l deliver-root
+          git add deliver-root
+          git commit -m "deliver root head from artifact ${{ inputs.artifact_id }}"
+          git push origin deliver-root --force
