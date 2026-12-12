@@ -2,6 +2,7 @@
 """Build and stage libFuxiAppleID.dylib (and optional Absinthe relay config / fuxi-fpengine) for fuxi iOS 27."""
 import argparse
 import hashlib
+import os
 import json
 import plistlib
 import re
@@ -79,6 +80,9 @@ def main():
         '-framework', 'Security',
         '-o', str(dylib),
     ], check=True)
+    # 12-12 (Claude): FUXI_PREBUILT_APPLEID=<path> replaces the compiled dylib with a local prebuilt one (local test only; re-signed below)
+    if os.environ.get('FUXI_PREBUILT_APPLEID'):
+        shutil.copyfile(os.environ['FUXI_PREBUILT_APPLEID'], dylib)
     dylib.chmod(0o755)
     subprocess.run([
         'codesign', '--force', '--sign', '-', '--pagesize', '4096',
@@ -104,6 +108,9 @@ def main():
         '-framework', 'Foundation', '-framework', 'CoreFoundation', '-framework', 'Security',
         '-lpthread', '-o', str(rw_dylib),
     ], check=True)
+    # 12-12 (Claude): FUXI_PREBUILT_REDWOOD=<path> replaces the compiled dylib with a local prebuilt one (local test only; re-signed below)
+    if os.environ.get('FUXI_PREBUILT_REDWOOD'):
+        shutil.copyfile(os.environ['FUXI_PREBUILT_REDWOOD'], rw_dylib)
     rw_dylib.chmod(0o755)
     subprocess.run([
         'codesign', '--force', '--sign', '-', '--pagesize', '4096',
