@@ -1,0 +1,40 @@
+name: deliver
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: artifact id to deliver
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - name: fetch artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "/repos/${{ github.repository }}/actions/artifacts/${{ inputs.artifact_id }}/zip" > /tmp/art.zip
+          ls -l /tmp/art.zip
+          mkdir -p /tmp/images
+          unzip -o /tmp/art.zip -d /tmp/images >/dev/null
+          find /tmp/images -type f -maxdepth 3 -exec ls -l {} \;
+      - name: split and commit
+        run: |
+          cd repo
+          git config user.email deliver@local
+          git config user.name deliver
+          git checkout -B deliver
+          rm -rf deliver && mkdir -p deliver
+          boot=$(find /tmp/images -name 'boot.img' | head -1)
+          echo "boot=$boot"
+          split -b 8M -d -a 3 "$boot" deliver/boot.part.
+          ls -l deliver | head
+          git add deliver
+          git commit -m "deliver boot.img chunks from artifact ${{ inputs.artifact_id }}"
+          git push origin deliver --force
