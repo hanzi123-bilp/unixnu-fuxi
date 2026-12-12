@@ -145,6 +145,10 @@ text_fixups = [
   # (13.9 s, ours comes online at 14.7 s) and never re-sends it, so every activateConnection says "context is not assigned".
   # The branch into the online check (0x10008e1dc cbz w8) becomes a nop: the event is always handled.
   "CommCenter,8e1dc,68040034,1f2003d5",
+  # Claude 12-12 23:30: triggeriRatChangeEvent (transport manager override, 0x100c8c5a0) only re-sends an appType whose
+  # transport changed (b.eq at 0x100c8c63c skips equal +0x38/+0x3c), so a lost kiRatTypeData event is never re-sent (cc1: only VoLTE).
+  # The b.eq becomes a nop: the override re-sends every appType, data included, once the baseband is online.
+  "CommCenter,c8c63c,20040054,1f2003d5",
 ]
 kernel_args = [
   "debug=0x14e",
