@@ -240,7 +240,7 @@ persistent_data = true
 # partition (fastboot partition-size:userdata 0x3804BBB000, 4096-byte LBAs); first_lba from the 512 GB layout, only
 # the capacity is checked by the userdata step.
 first_lba = 3110976
-last_lba = 61850618
+last_lba = 99164202
 lba_bytes = 4096
 
 [adt.root.string]
